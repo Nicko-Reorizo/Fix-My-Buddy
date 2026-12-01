@@ -51,10 +51,7 @@ export function MechanicProgress({ booking, onRefresh }) {
     finally { if (!active.signal.aborted) setBusy(false); }
   }
   return <section className="active-service" aria-label={t('Active service','Kasalukuyang serbisyo')}>
-    {statusLabels[service.status || booking.status] && <h2>{statusLabels[service.status || booking.status]}</h2>}
-    <div className="service-provider"><Wrench size={26} /><div><h2>{name || t('Waiting for an assigned mechanic','Naghihintay ng nakatalagang mekaniko')}</h2>{provider.verified === true && <p>{t('Verified mechanic','Beripikadong mekaniko')}</p>}{Number.isFinite(provider.rating) && provider.rating >= 0 && provider.rating <= 5 && <p>{provider.rating.toFixed(1)} / 5{Number.isInteger(provider.reviewsCount) && provider.reviewsCount >= 0 && ` (${provider.reviewsCount})`}</p>}</div></div>
-    {Number.isFinite(service.etaMinutes) && service.etaMinutes >= 0 && <p className="service-arrival"><Clock3 size={22} />{t('Provider-estimated arrival','Tinatayang pagdating mula sa provider')}: {service.etaMinutes} {t('minutes','minuto')}{Number.isFinite(service.distanceMeters) ? ` · ${service.distanceMeters.toLocaleString('en-PH')} m` : ''}</p>}
-    {date(service.updatedAt) && <p className="auth-hint">{t('Last service update','Huling update sa serbisyo')}: {date(service.updatedAt)}</p>}
+    {!(position || booking.pickup) && statusLabels[service.status || booking.status] && <h2>{statusLabels[service.status || booking.status]}</h2>}
     {position || booking.pickup ? (
       <LiveTrackingMap
         bookingId={booking.id}
@@ -62,6 +59,10 @@ export function MechanicProgress({ booking, onRefresh }) {
         providerPosition={position}
         pickupPosition={booking.pickup}
         providerName={name || 'Mechanic'}
+        showProviderNameInMapHeader={false}
+        providerAssigned={Boolean(name || provider.id)}
+        showMatchingState
+        immersive
         serviceType="mechanic"
         etaMinutes={service.etaMinutes}
         distanceMeters={service.distanceMeters}
@@ -71,7 +72,15 @@ export function MechanicProgress({ booking, onRefresh }) {
     ) : (
       <p className="history-notice">{t('Your mechanic has not shared a map location yet. Refresh to check for updates.','Wala pang ibinabahaging lokasyon ang mekaniko. I-refresh para makita ang update.')}</p>
     )}
-    <div className="history-action-row">{provider.chatEnabled === true && <Link className="auth-secondary" to={`/bookings/${encodeURIComponent(booking.id)}/provider-chat`}><MessageCircle size={22} />{t('Chat with mechanic','Makipag-chat sa mekaniko')}</Link>}{phone && <a className="auth-secondary" href={`tel:${phone}`}><Phone size={22} />{t('Call mechanic','Tawagan ang mekaniko')}</a>}</div>
+    <section className="service-contact-card service-contact-card--sheet" aria-label={t('Mechanic details and contact','Detalye at contact ng mekaniko')}>
+      <div className="service-provider"><Wrench size={26} /><div><h2>{name || t('Waiting for an assigned mechanic','Naghihintay ng nakatalagang mekaniko')}</h2>{provider.verified === true && <p>{t('Verified mechanic','Beripikadong mekaniko')}</p>}{Number.isFinite(provider.rating) && provider.rating >= 0 && provider.rating <= 5 && <p>{provider.rating.toFixed(1)} / 5{Number.isInteger(provider.reviewsCount) && provider.reviewsCount >= 0 && ` (${provider.reviewsCount})`}</p>}</div></div>
+      {Number.isFinite(service.etaMinutes) && service.etaMinutes >= 0 && <p className="service-arrival"><Clock3 size={22} />{t('Estimated arrival','Tinatayang pagdating')}: {service.etaMinutes} {t('minutes','minuto')}{Number.isFinite(service.distanceMeters) ? ` · ${service.distanceMeters.toLocaleString('en-PH')} m` : ''}</p>}
+      {date(service.updatedAt) && <p className="auth-hint">{t('Last service update','Huling update sa serbisyo')}: {date(service.updatedAt)}</p>}
+      <div className="service-contact-actions">
+        {provider.chatEnabled === true ? <Link className="auth-secondary service-chat-link" to={`/bookings/${encodeURIComponent(booking.id)}/provider-chat`}><MessageCircle size={20} />{t('Chat with mechanic','Makipag-chat sa mekaniko')}</Link> : <p className="service-chat-pending">{t('Chat with the mechanic will be available after one is assigned.','Magiging available ang chat kapag may nakatalagang mekaniko.')}</p>}
+        {phone && <a className="auth-secondary" href={`tel:${phone}`}><Phone size={20} />{t('Call mechanic','Tawagan ang mekaniko')}</a>}
+      </div>
+    </section>
     <button type="button" className="auth-secondary" onClick={onRefresh}><RefreshCw size={22} />{t('Refresh service updates','I-refresh ang mga update sa serbisyo')}</button>
     <h2>{t('Service progress','Progreso ng serbisyo')}</h2>
     {steps.length ? <ol className="service-timeline">{steps.map(step => <li key={step.id} data-state={step.status} aria-current={step.status === 'current' ? 'step' : undefined}>{step.status === 'completed' ? <Check size={22} aria-hidden="true" /> : <Circle size={22} aria-hidden="true" />}<div><strong>{step.label}</strong><small>{step.status === 'completed' ? t('Completed','Tapos na') : step.status === 'current' ? t('Current step','Kasalukuyang hakbang') : t('Upcoming','Susunod')}{date(step.at) && ` · ${date(step.at)}`}</small></div></li>)}</ol> : <p className="auth-hint">{t('No progress updates have been supplied yet.','Wala pang ibinibigay na update sa progreso.')}</p>}

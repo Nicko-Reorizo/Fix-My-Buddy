@@ -43,7 +43,7 @@ export function AuthLayout({ role = 'customer', children }) {
           <span>{tr("FixMyBuddy")}<span className="auth-brand-caption">{tr("YOUR ROADSIDE BUDDY")}</span>
           </span>
         </Link>
-        <Link to={mechanic ? '/mechanic' : '/app'} className="auth-browse">{mechanic ? 'Mechanic network' : tr("Browse first")}<ArrowUpRight size={16} />
+        <Link to={mechanic ? '/mechanic' : '/'} className="auth-browse">{mechanic ? 'Mechanic network' : tr("Browse first")}<ArrowUpRight size={16} />
         </Link>
       </header>
       <div className="auth-workspace">

@@ -19,16 +19,11 @@ export function ActiveService() {
 
   return (
     <>
-      <CustomerHeading
-        title={t('Your mechanic service', 'Serbisyo ng iyong mekaniko')}
-        backTo="/history"
-      >
-        {booking?.reference ||
-          t(
-            'Follow your service and stay in touch.',
-            'Subaybayan ang serbisyo at makipag-ugnayan.',
-          )}
-      </CustomerHeading>
+      {!(bookingStatus === 'ready' && booking) && (
+        <CustomerHeading title={t('Your mechanic service', 'Serbisyo ng iyong mekaniko')} backTo="/history">
+          {booking?.reference || t('Follow your service and stay in touch.', 'Subaybayan ang serbisyo at makipag-ugnayan.')}
+        </CustomerHeading>
+      )}
       {bookingStatus === 'loading' ? (
         <LoadingState />
       ) : bookingStatus !== 'ready' ? (
@@ -55,8 +50,13 @@ export function ActiveService() {
         </p>
       ) : (
         <>
+          <MechanicProgress
+            key={booking.id}
+            booking={booking}
+            onRefresh={refreshData}
+          />
           {booking.payment?.status !== 'verified' && !['cancelled', 'rejected'].includes(booking.status) && (
-            <div className="mb-3 flex flex-wrap items-center justify-between gap-3 rounded-2xl border border-[#ffda45]/40 bg-[#ffda45]/10 p-3.5">
+            <div className="active-service-secondary mb-3 flex flex-wrap items-center justify-between gap-3 rounded-2xl border border-[#ffda45]/40 bg-[#ffda45]/10 p-3.5">
               <div>
                 <strong className="block text-sm font-bold text-[#ffda45]">
                   {t('Direct GCash & QRPh Checkout Ready', 'Handa na ang GCash at QRPh Checkout')}
@@ -74,11 +74,6 @@ export function ActiveService() {
               </Link>
             </div>
           )}
-          <MechanicProgress
-            key={booking.id}
-            booking={booking}
-            onRefresh={refreshData}
-          />
           {booking.mechanic?.workPaused === true && (
             <p className="request-safety">
               {booking.revisionStatus === 'awaiting_customer' ||

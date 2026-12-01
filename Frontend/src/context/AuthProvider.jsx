@@ -33,7 +33,9 @@ export function AuthProvider({ children }) {
     if (!isAuthConfigured) return;
     let active = true;
     const version = sessionVersion.current;
-    setSessionStatus('loading'); setSessionError('');
+    // Keep a known user's page mounted while retrying so unsaved forms survive.
+    if (!signedIn.current) setSessionStatus('loading');
+    setSessionError('');
     authService
       .session()
       .then((nextUser) => {
@@ -45,7 +47,8 @@ export function AuthProvider({ children }) {
       })
       .catch(error => {
         if (active && version === sessionVersion.current) {
-          setSessionStatus('error'); setSessionError(error.message);
+          setSessionStatus(signedIn.current ? 'authenticated' : 'error');
+          setSessionError(error.message);
         }
       });
     return () => {

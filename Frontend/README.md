@@ -10,7 +10,7 @@ The frontend talks to the real backend in [../../Fix-My-Buddy-Backend](../../Fix
 
 - **Development:** `vite.config.js` loads the backend's `createApp()` as Vite middleware for every `/api/*` request and attaches the WebSocket tracking gateway (`/api/ws/tracking`) to Vite's HTTP server. One terminal and one origin (`http://localhost:5173`), so session cookies and CORS just work. Install backend dependencies once with `npm run setup:backend` from the repository root, and put `DATABASE_URL`, `SESSION_SECRET` and `PASSWORD_PEPPER` in `Fix-My-Buddy-Backend/.env` (see its `.env.example`).
 - **API base URL:** `src/services/apiClient.js` reads `VITE_API_BASE_URL` (`.env.development` sets `/api`; unset also defaults to `/api`). `VITE_TRACKING_WS_URL` optionally points tracking at a separately hosted WebSocket.
-- **Production (Vercel):** `vercel.json` rewrites `/api/*` to the deployed backend at `https://fix-my-buddy.vercel.app`, keeping requests same-origin.
+- **Production (Vercel):** Set `VITE_API_BASE_URL=/api` (or leave it unset) and `vercel.json` rewrites `/api/*` to `https://fix-my-buddy-backend.vercel.app`, keeping browser requests same-origin.
 
 `src/demo/` (browser-local sample API and page menu) is no longer loaded by `main.jsx`; it remains only for reference and unit tests.
 

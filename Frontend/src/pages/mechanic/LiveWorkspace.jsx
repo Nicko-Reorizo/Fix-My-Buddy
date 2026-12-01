@@ -1,4 +1,4 @@
-import { useCallback, useEffect, useState } from 'react';
+import { useCallback, useEffect, useRef, useState } from 'react';
 import { Link, useParams } from 'react-router-dom';
 import {
   BadgeCheck,
@@ -30,52 +30,55 @@ const php = (amount) =>
 function useLiveData(load) {
   const [data, setData] = useState(null);
   const [error, setError] = useState('');
+  const [refreshing, setRefreshing] = useState(false);
+  const lifecycle = useRef(null);
   const refresh = useCallback(async () => {
-    try {
-      setData(await load());
-      setError('');
-    } catch (failure) {
-      setError(failure.message);
-    }
+    const current = lifecycle.current;
+    if (!current || current.load !== load) return false;
+    if (current.pending) return current.pending;
+    setRefreshing(true);
+    current.pending = (async () => {
+      try {
+        const next = await load(current.controller.signal);
+        if (lifecycle.current !== current) return false;
+        setData(next); setError('');
+        return true;
+      } catch (failure) {
+        if (lifecycle.current === current) setError(failure.message);
+        return false;
+      } finally {
+        current.pending = null;
+        if (lifecycle.current === current) setRefreshing(false);
+      }
+    })();
+    return current.pending;
   }, [load]);
 
   useEffect(() => {
-    let active = true;
-    let pending = false;
-    const controller = new AbortController();
-    async function fetchData() {
-      if (pending) return;
-      pending = true;
-      try {
-        const next = await load(controller.signal);
-        if (active) {
-          setData(next);
-          setError('');
-        }
-      } catch (failure) {
-        if (active) setError(failure.message);
-      } finally {
-        pending = false;
-      }
-    }
-    void fetchData();
-    const timer = setInterval(fetchData, 5000);
+    const current = { load, controller: new AbortController(), pending: null };
+    lifecycle.current = current;
+    setData(null); setError('');
+    void refresh();
+    const timer = setInterval(refresh, 5000);
     return () => {
-      active = false;
-      controller.abort();
+      if (lifecycle.current === current) lifecycle.current = null;
+      current.controller.abort();
       clearInterval(timer);
     };
-  }, [load]);
+  }, [load, refresh]);
 
-  return { data, error, refresh };
+  return { data, error, refresh, refreshing };
 }
 
-function Message({ error, data, loadingLabel = 'Loading workspace…' }) {
+function Message({ error, data, loadingLabel = 'Loading workspace…', onRetry, refreshing = false }) {
   if (error) {
     return (
-      <p role="alert" className="auth-error my-3">
-        {error}
-      </p>
+      <div className="my-3">
+        <p role="alert" className="auth-error">{error}</p>
+        {onRetry && <button type="button" className="auth-secondary" disabled={refreshing} onClick={onRetry}>
+          {refreshing ? 'Retrying jobs…' : 'Retry jobs'}
+        </button>}
+      </div>
     );
   }
   if (!data) {
@@ -289,7 +292,7 @@ export function LiveAccount({ availability = false }) {
 
 export function LiveJobs() {
   const load = useCallback((signal) => mechanicService.getJobs({ signal }), []);
-  const { data: jobs, error } = useLiveData(load);
+  const { data: jobs, error, refresh, refreshing } = useLiveData(load);
 
   return (
     <div className="flex flex-col gap-4 pb-6">
@@ -301,7 +304,8 @@ export function LiveJobs() {
       <Link className="auth-secondary" to="/mechanic/availability">
         Manage availability & GPS pin
       </Link>
-      <Message error={error} data={jobs} loadingLabel="Loading your roadside jobs…" />
+      <Message error={error} data={jobs} loadingLabel="Loading your roadside jobs…" onRetry={refresh} refreshing={refreshing} />
+      {error && refreshing && <p role="status">Retrying your roadside jobs…</p>}
 
       {jobs?.length === 0 && (
         <section className="rounded-2xl border border-[rgb(var(--fmb-border))] bg-[rgb(var(--fmb-panel))] p-6 text-center">
@@ -357,20 +361,35 @@ export function LiveJob() {
   const { data: job, error, refresh } = useLiveData(load);
   const [feedback, setFeedback] = useState('');
   const [busy, setBusy] = useState(false);
+  const [progressDraft, setProgressDraft] = useState('');
+  const [feedbackError, setFeedbackError] = useState(false);
+  const acting = useRef(false);
 
   async function act(action, details) {
-    if (busy) return;
+    if (acting.current) return false;
+    acting.current = true;
     setBusy(true);
-    setFeedback('');
+    setFeedback(''); setFeedbackError(false);
     try {
       await mechanicService[action](jobId, details);
-      await refresh();
-      setFeedback('Saved.');
+      const refreshed = await refresh();
+      setFeedback(refreshed ? 'Saved.' : 'Saved, but the latest job details could not be loaded. Reload the job before taking another action.');
+      return true;
     } catch (failure) {
-      setFeedback(failure.message);
+      setFeedback(failure.message); setFeedbackError(true);
+      return false;
     } finally {
+      acting.current = false;
       setBusy(false);
     }
+  }
+
+  async function saveProgress(event) {
+    event.preventDefault();
+    const submittedDraft = progressDraft;
+    if (!submittedDraft.trim() || acting.current) return;
+    const saved = await act('updateJobProgress', { message: submittedDraft });
+    if (saved) setProgressDraft(current => current === submittedDraft ? '' : current);
   }
 
   const pending =
@@ -606,23 +625,22 @@ export function LiveJob() {
 
               <form
                 className="flex flex-col gap-3 rounded-2xl border border-[rgb(var(--fmb-border))] bg-[rgb(var(--fmb-panel))] p-4"
-                onSubmit={(event) => {
-                  event.preventDefault();
-                  act('updateJobProgress', {
-                    message: new FormData(event.currentTarget).get('message'),
-                  });
-                  event.currentTarget.reset();
-                }}
+                onSubmit={saveProgress}
+                aria-busy={busy}
               >
                 <h3 className="m-0 text-base font-bold">3. Progress Updates</h3>
                 <textarea
                   className="auth-input"
                   name="message"
+                  aria-label="Progress update"
+                  value={progressDraft}
+                  onChange={event => setProgressDraft(event.target.value)}
+                  disabled={busy}
                   rows={2}
                   placeholder="Send a live status update to the customer…"
                   required
                 />
-                <button disabled={busy} className="auth-secondary">
+                <button disabled={busy || !progressDraft.trim()} className="auth-secondary">
                   Send progress update
                 </button>
                 {job.mechanicState?.updates?.length > 0 && (
@@ -685,7 +703,7 @@ export function LiveJob() {
           </section>
 
           {feedback && (
-            <div className="rounded-xl border border-[rgb(var(--fmb-accent))] bg-[rgb(var(--fmb-selected))] p-3 text-sm font-semibold" role="status">
+            <div className="rounded-xl border border-[rgb(var(--fmb-accent))] bg-[rgb(var(--fmb-selected))] p-3 text-sm font-semibold" role={feedbackError ? 'alert' : 'status'}>
               {feedback}
             </div>
           )}

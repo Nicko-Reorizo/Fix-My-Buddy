@@ -1,7 +1,9 @@
 import { useEffect, useRef, useState } from 'react';
 import L from 'leaflet';
 import 'leaflet/dist/leaflet.css';
-import { Clock3, MapPin, Navigation, Radio } from 'lucide-react';
+import { ArrowLeft, CircleHelp, Clock3, MapPin, Navigation, Radio } from 'lucide-react';
+import { Link } from 'react-router-dom';
+import { useLocale } from '../../context/useLocale';
 import { validPosition } from '../../utils/towingValidation';
 import { useBookingTracking } from '../../hooks/useBookingTracking';
 import { latestPosition } from '../../utils/trackingConnection';
@@ -23,11 +25,17 @@ export function LiveTrackingMap({
   trackingEnabled = false,
   pickupPosition,
   providerName = 'Your provider',
+  showProviderNameInMapHeader = true,
+  providerAssigned = false,
   serviceType = 'mechanic',
   etaMinutes,
   distanceMeters: reportedMeters,
+  status = 'requested',
+  showMatchingState = false,
   updatedAt: initialUpdatedAt,
+  immersive = false,
 }) {
+  const { t } = useLocale();
   const { position: streamedPosition, connection } = useBookingTracking(bookingId, trackingEnabled);
   const providerPosition = latestPosition(streamedPosition, initialPosition);
   const updatedAt = providerPosition?.updatedAt || initialUpdatedAt;
@@ -44,6 +52,8 @@ export function LiveTrackingMap({
 
   const hasProvider = validPosition(providerPosition);
   const hasPickup = validPosition(pickupPosition);
+  const waitingForProvider = showMatchingState && serviceType === 'mechanic' && !providerAssigned && !hasProvider
+    && ['requested', 'pending', 'searching', 'awaiting_provider'].includes(String(status).toLowerCase());
 
   const computedMeters =
     hasProvider && hasPickup
@@ -109,7 +119,7 @@ export function LiveTrackingMap({
     });
 
     const pickupIcon = L.divIcon({
-      className: 'fmb-live-pickup-pin',
+      className: `fmb-live-pickup-pin${waitingForProvider ? ' fmb-live-searching-pin' : ''}`,
       html: `<div style="display:flex;align-items:center;gap:6px;padding:5px 10px;border-radius:999px;background:#3dd6a3;color:#062019;font-weight:800;font-size:12px;box-shadow:0 4px 14px rgba(0,0,0,0.45);border:2px solid #ffffff;white-space:nowrap;">
         <span>📍</span>
         <span>You</span>
@@ -163,9 +173,8 @@ export function LiveTrackingMap({
     if (points.length === 2) {
       if (!routeLineRef.current) {
         routeLineRef.current = L.polyline(points, {
-          color: '#3dd6a3',
-          weight: 4,
-          dashArray: '8, 8',
+          color: '#f5b82e',
+          weight: 5,
           opacity: 0.9,
         }).addTo(map);
       } else {
@@ -204,14 +213,16 @@ export function LiveTrackingMap({
       : null;
 
   return (
-    <div className="my-4 overflow-hidden rounded-2xl border border-[rgb(var(--fmb-border))] bg-[rgb(var(--fmb-panel))]">
-      <div className="flex flex-wrap items-center justify-between gap-2 border-b border-[rgb(var(--fmb-border))] px-4 py-3">
+    <div className={'my-4 overflow-hidden rounded-2xl border border-[rgb(var(--fmb-border))] bg-[rgb(var(--fmb-panel))]' + (immersive ? ' fmb-live-map--immersive' : '')}>
+      {immersive && <div className="fmb-live-map-controls"><Link to="/history" aria-label={t('Back to history', 'Bumalik sa kasaysayan')}><ArrowLeft size={20} /></Link><Link to="/help" aria-label={t('Get help', 'Humingi ng tulong')}><CircleHelp size={19} /></Link></div>}
+      {immersive && <span className="fmb-live-map-status inline-flex items-center gap-1.5 rounded-full bg-[rgb(var(--fmb-panel))] px-4 py-2 text-sm font-semibold text-[rgb(var(--fmb-text))] shadow-lg"><Radio size={15} className={live ? 'motion-safe:animate-pulse text-[rgb(var(--fmb-accent))]' : 'text-[rgb(var(--fmb-accent))]'} />{live ? t('Mechanic is on the way', 'Papunta na ang mekaniko') : waitingForProvider ? t('Finding a mechanic', 'Naghahanap ng mekaniko') : status === 'arrived' ? t('Mechanic has arrived', 'Dumating na ang mekaniko') : t('Service location', 'Lokasyon ng serbisyo')}</span>}
+      {!immersive && <div className="flex flex-wrap items-center justify-between gap-2 border-b border-[rgb(var(--fmb-border))] px-4 py-3">
         <div className="flex items-center gap-2">
           <span className="inline-flex items-center gap-1.5 rounded-full bg-[rgb(var(--fmb-selected))] px-2.5 py-1 text-xs font-bold uppercase tracking-wide text-[rgb(var(--fmb-success))]">
             <Radio size={14} className={live ? 'motion-safe:animate-pulse' : ''} />
-            {live ? 'Live GPS · On the way' : trackingEnabled ? fresh ? 'Saved GPS · reconnecting' : 'Waiting for fresh GPS' : 'Saved service location'}
+            {live ? t('Live GPS · On the way', 'Live GPS · Papunta na') : waitingForProvider ? t('Finding a mechanic', 'Naghahanap ng mekaniko') : trackingEnabled ? fresh ? t('Saved GPS · reconnecting', 'Naka-save na GPS · muling kumokonekta') : t('Waiting for fresh GPS', 'Naghihintay ng bagong GPS') : t('Saved service location', 'Naka-save na lokasyon ng serbisyo')}
           </span>
-          <span className="text-sm font-semibold">{providerName}</span>
+          {showProviderNameInMapHeader && !waitingForProvider && <span className="text-sm font-semibold">{providerName}</span>}
         </div>
         <div className="flex flex-wrap items-center gap-3 text-sm text-[rgb(var(--fmb-muted))]">
           {computedMeters != null && (
@@ -228,23 +239,24 @@ export function LiveTrackingMap({
             </span>
           )}
         </div>
-      </div>
+      </div>}
 
       <div
         ref={containerRef}
-        style={{ height: '250px', width: '100%' }}
+        className="fmb-live-map-canvas"
+        style={{ height: immersive ? '58svh' : 'min(52vh, 380px)', minHeight: immersive ? '380px' : '320px', width: '100%' }}
         aria-label="Live provider and customer tracking map"
       />
 
-      <div className="flex flex-wrap items-center justify-between gap-2 border-t border-[rgb(var(--fmb-border))] px-4 py-2.5 text-xs text-[rgb(var(--fmb-muted))]">
+      {!immersive && <div className="flex flex-wrap items-center justify-between gap-2 border-t border-[rgb(var(--fmb-border))] px-4 py-2.5 text-xs text-[rgb(var(--fmb-muted))]">
         <span className="inline-flex items-center gap-1.5">
           <MapPin size={14} className="text-[rgb(var(--fmb-accent))]" />
           {pickupPosition?.address || 'Pinned customer pickup'}
         </span>
         <span>
-          {timeString ? `Last GPS ping: ${timeString}${fresh ? '' : ' · may be out of date'}` : 'Waiting for device GPS'}
+          {timeString ? `${t('Last GPS ping', 'Huling GPS ping')}: ${timeString}${fresh ? '' : ` · ${t('may be out of date', 'maaaring luma na')}`}` : waitingForProvider ? t('Waiting for a mechanic to accept your request', 'Naghihintay na tumanggap ang mekaniko sa request mo') : t('Waiting for device GPS', 'Naghihintay ng GPS mula sa device')}
         </span>
-      </div>
+      </div>}
     </div>
   );
 }

@@ -15,6 +15,7 @@ const navigation = [
 export function CustomerLayout() {
   const { t, language } = useLocale();
   const { pathname } = useLocation();
+  const isTrackingPage = /^\/bookings\/[^/]+\/service$/.test(pathname);
   useEffect(() => {
     window.scrollTo(0, 0);
     const title =
@@ -35,7 +36,7 @@ export function CustomerLayout() {
       <a href="#customer-main" className="auth-skip">
         {t('Skip to content','Pumunta sa nilalaman')}
       </a>
-      <div className="customer-shell">
+      <div className={`customer-shell${isTrackingPage ? ' customer-shell--tracking' : ''}`}>
         <header className="customer-header">
           <Link
             to="/app"

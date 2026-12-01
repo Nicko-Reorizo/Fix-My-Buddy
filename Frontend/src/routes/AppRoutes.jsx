@@ -37,9 +37,6 @@ import { ActiveService } from '../pages/customer/ActiveService';
 import { ProviderChat } from '../pages/customer/ProviderChat';
 import { PolicyPage } from '../pages/PolicyPage';
 import { PaymentCheckout } from '../pages/customer/PaymentCheckout';
-import { Welcome as LegacyWelcome } from '../pages/Welcome';
-import { NoProviders } from '../pages/customer/NoProviders';
-import { Services } from '../pages/customer/Services';
 
 function CustomerAlias() {
   const { pathname, search } = useLocation();
@@ -50,9 +47,6 @@ export function AppRoutes() {
   return (
     <Routes>
       <Route path="/" element={<Home />} />
-      <Route path="/demo/welcome" element={<LegacyWelcome />} />
-      <Route path="/demo/services" element={<Services />} />
-      <Route path="/demo/no-providers" element={<NoProviders radius={5} onExpand={() => window.location.assign('/providers')} onRetry={() => window.location.assign('/providers')} onSchedule={() => window.location.assign('/provider-filters?schedule=1')} />} />
       <Route path="terms" element={<PolicyPage kind="terms" />} />
       <Route path="privacy" element={<PolicyPage kind="privacy" />} />
       <Route path="start" element={<Navigate to="/" replace />} />
@@ -107,8 +101,9 @@ export function AppRoutes() {
           path="services"
           element={<Navigate to="/app" replace />}
         />
-        <Route path="*" element={<NotFound />} />
       </Route>
+
+      <Route path="*" element={<NotFound />} />
     </Routes>
   );
 }

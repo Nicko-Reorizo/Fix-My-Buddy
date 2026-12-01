@@ -50,7 +50,7 @@ function CustomerSetup() {
     }
     setBusy(true);
     try {
-      // One local demo operation saves the account and vehicle together.
+      // One request saves the account and vehicle together.
       const result = await authService.signup({
         name, email, password, phone, acceptedTerms: true, role: 'customer',
         vehicle: normalizeVehicle(vehicle),
@@ -68,7 +68,6 @@ function CustomerSetup() {
     <AuthHeading title={tr('One setup. Ready for the road.')}>
       {tr('Save your account and first vehicle together, then request help.')}
     </AuthHeading>
-    <AuthNotice>{tr('Local demo only. Use sample details and a sample password. No real authentication or verification is performed.')}</AuthNotice>
     <form className="auth-form" onSubmit={submit} noValidate onChange={event => {
       const name = event.target.name;
       if (name) setErrors(current => ({ ...current, [name]: '' }));

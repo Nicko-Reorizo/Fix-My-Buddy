@@ -1,5 +1,5 @@
 import { tr } from "../i18n/translations";
-import { useEffect, useState } from 'react';
+import { useState } from 'react';
 import { Mail, Phone, UserRound } from 'lucide-react';
 import { Navigate, useLocation, useNavigate } from 'react-router-dom';
 import { AccountLink, AuthField, AuthHeading, AuthNotice, AuthSubmit, LegalLinks, PasswordField } from '../components/auth/AuthControls';
@@ -22,8 +22,6 @@ function CustomerSetup() {
   const [errors, setErrors] = useState({});
   const [error, setError] = useState('');
   const [busy, setBusy] = useState(false);
-  const [phoneOpen, setPhoneOpen] = useState(false);
-  useEffect(() => { if (errors.phone) setPhoneOpen(true); }, [errors.phone]);
   const { acceptUser } = useAuth();
   const navigate = useNavigate();
   function updateVehicle(event) {
@@ -40,7 +38,7 @@ function CustomerSetup() {
     const email = String(data.get('email') || '').trim();
     const password = String(data.get('password') || '');
     const phoneInput = String(data.get('phone') || '').trim();
-    const phone = phoneInput ? normalizePhone(phoneInput) : '';
+    const phone = normalizePhone(phoneInput);
     const nextErrors = validateCustomerSetup({ name, email, password, phone: phoneInput, vehicle, acceptedTerms: Boolean(data.get('terms')) });
     setErrors(nextErrors);
     setError('');
@@ -79,10 +77,7 @@ function CustomerSetup() {
         <AuthField id="name" name="name" label={tr('Name')} autoComplete="name" required maxLength={100} icon={UserRound} error={errors.name} />
         <AuthField id="email" name="email" label={tr('Email address')} type="email" autoComplete="email" required maxLength={254} icon={Mail} error={errors.email} />
         <PasswordField autoComplete="new-password" error={errors.password} hint={tr('Use at least 8 characters, including a number.')} />
-        <details className="auth-field" open={phoneOpen} onToggle={event => setPhoneOpen(event.currentTarget.open)}>
-          <summary>{tr('Mobile number (optional)')}</summary>
-          <AuthField id="phone" name="phone" label={tr('Mobile number (optional)')} type="tel" inputMode="tel" autoComplete="tel" icon={Phone} error={errors.phone} />
-        </details>
+        <AuthField id="phone" name="phone" label={tr('Mobile number')} type="tel" inputMode="tel" autoComplete="tel" placeholder={tr('09XX XXX XXXX')} required maxLength={25} icon={Phone} error={errors.phone} />
       </fieldset>
       <fieldset className="customer-fieldset" disabled={busy}>
         <legend>{tr('Your first vehicle')}</legend>

@@ -66,7 +66,7 @@ export function validateCustomerSetup(details) {
   if (name.length < 2 || name.length > 100) errors.name = 'Enter your name (2 to 100 characters).';
   if (!isEmail(email) || email.length > 254) errors.email = 'Enter a valid email address.';
   if (typeof details.password !== 'string' || details.password.length < 8 || !/[0-9]/.test(details.password)) errors.password = 'Use at least 8 characters, including a number.';
-  if (details.phone && !normalizePhone(details.phone)) errors.phone = 'Enter a valid Philippine mobile number.';
+  if (!normalizePhone(details.phone)) errors.phone = 'Enter a valid Philippine mobile number.';
   Object.assign(errors, validateVehicle(details.vehicle || {}));
   if (details.acceptedTerms !== true) errors.terms = 'Please agree to the Terms and acknowledge the Privacy Policy.';
   return errors;

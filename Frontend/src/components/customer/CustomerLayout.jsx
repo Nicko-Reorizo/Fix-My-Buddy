@@ -15,6 +15,7 @@ const navigation = [
 export function CustomerLayout() {
   const { t, language } = useLocale();
   const { pathname } = useLocation();
+  const mechanicChat = /^\/bookings\/[^/]+\/provider-chat$/.test(pathname);
   useEffect(() => {
     window.scrollTo(0, 0);
     const title =
@@ -31,7 +32,7 @@ export function CustomerLayout() {
 
   return (
     <RoleGuard requireSession allowedRoles={['customer']} signInPath="/signin">
-    <div className="auth-root customer-root">
+    <div className={`auth-root customer-root${mechanicChat ? ' mechanic-chat-view' : ''}`}>
       <a href="#customer-main" className="auth-skip">
         {t('Skip to content','Pumunta sa nilalaman')}
       </a>

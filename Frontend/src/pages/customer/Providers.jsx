@@ -9,6 +9,7 @@ import { useApp } from '../../context/useApp';
 import { searchProviders, getProvider, isProviderApiConfigured } from '../../services/providerService';
 import { validateRequestDraft } from '../../utils/requestDraft';
 import { automaticProvider } from '../../utils/providerApi';
+import { waitForAvailableProviders } from '../../utils/providerSearch';
 import { filterCount } from '../../utils/bookingValidation';
 export function Providers() {
   const {
@@ -39,37 +40,33 @@ export function Providers() {
       return;
     }
     const controller = new AbortController();
-    const searchStartedAt = Date.now();
-    let resultTimer;
     setSearchProviders([]);
     setStatus('loading');
     setError('');
-    searchProviders({
+    setAutoFallback(false);
+    waitForAvailableProviders(signal => searchProviders({
       ...request,
       location,
       filters: providerFilters
-    }, controller.signal).then(async data => {
+    }, signal), controller.signal).then(async data => {
       if (controller.signal.aborted) return;
       const recommended = automaticProvider(data, request.matchingMode, selection.current);
+      if (recommended) setStatus('quoting');
       const fresh = recommended
         ? await getProvider(recommended.id, { request, location }, controller.signal)
         : null;
       if (controller.signal.aborted) return;
-      const remaining = Math.max(0, 900 - (Date.now() - searchStartedAt));
-      resultTimer = window.setTimeout(() => {
-        if (controller.signal.aborted) return;
-        setSearchProviders(fresh
-          ? [...data.providers.filter(item => item.id !== fresh.id), fresh]
-          : data.providers);
-        setStatus('ready');
-        const retained = data.providers.some(provider => provider.id === selection.current);
-        if (!retained) setSelectedProviderId('');
-        setAutoFallback(request.matchingMode === 'auto' && !data.recommendedProviderId);
-        if (fresh) {
-          setSelectedProviderId(fresh.id);
-          navigate('/confirm-request', { replace: true });
-        }
-      }, remaining);
+      setSearchProviders(fresh
+        ? [...data.providers.filter(item => item.id !== fresh.id), fresh]
+        : data.providers);
+      setStatus('ready');
+      const retained = data.providers.some(provider => provider.id === selection.current);
+      if (!retained) setSelectedProviderId('');
+      setAutoFallback(request.matchingMode === 'auto' && !data.recommendedProviderId);
+      if (fresh) {
+        setSelectedProviderId(fresh.id);
+        navigate('/confirm-request', { replace: true });
+      }
     }).catch(problem => {
       if (!controller.signal.aborted) {
         setError(problem.message);
@@ -78,7 +75,6 @@ export function Providers() {
     });
     return () => {
       controller.abort();
-      window.clearTimeout(resultTimer);
     };
   }, [request, location, providerFilters, retry, ready, setSearchProviders, setSelectedProviderId, navigate]);
   function open(provider) {
@@ -88,11 +84,11 @@ export function Providers() {
   function schedule() {
     navigate('/provider-filters?schedule=1');
   }
-  if (status === 'loading') return <RequestFrame title={tr("Searching for providers")} subtitle={tr("This can take a moment while we check who is available.")} backTo={request.serviceType === 'towing' ? '/request/towing' : '/request'}>
+  if (status === 'loading' || status === 'quoting') return <RequestFrame title={tr(status === 'quoting' ? 'Confirming...' : "Searching for providers")} subtitle={tr(status === 'quoting' ? 'Checking the latest availability and estimate.' : "This can take a moment while we check who is available.")} backTo={request.serviceType === 'towing' ? '/request/towing' : '/request'}>
     <section className="provider-loading provider-loading-screen" role="status" aria-live="polite" aria-busy="true">
       <span className="provider-loading-icon"><LoaderCircle size={42} className="auth-spin" aria-hidden="true" /></span>
-      <h2>{tr("Looking for available buddies")}</h2>
-      <p>{tr("We are checking who can help near your pickup. You can stay on this screen while we search.")}</p>
+      <h2>{tr(status === 'quoting' ? 'Confirming...' : "Looking for available buddies")}</h2>
+      <p>{tr(status === 'quoting' ? 'Checking the latest availability and estimate.' : 'We will keep checking for up to one minute and show available buddies as soon as we find them.')}</p>
       <div className="provider-loading-skeletons" aria-hidden="true">
         <div className="provider-skeleton" />
         <div className="provider-skeleton" />

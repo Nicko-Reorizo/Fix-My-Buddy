@@ -6,7 +6,7 @@ Checked locally: 2 November 2026. Scope: customer API integration, authenticatio
 
 - `.env.development` sets `VITE_API_BASE_URL=/api`. The existing Vite middleware mounts the real backend under the same origin, avoiding a separate CORS setup for local customer development.
 - Install dependencies in both `backend/` and `Frontend/`, then run the customer development server. Restart Vite after changing environment settings.
-- Production defaults to `/api`. The frontend Vercel configuration proxies requests to the separately deployed backend at `https://fix-my-buddy.vercel.app`; the frontend origin is `https://fixmybuddy.vercel.app`. Keep `VITE_API_BASE_URL` unset or `/api` for same-origin sessions. Vite development middleware is not part of the static production build.
+- Production defaults to `/api`. The frontend Vercel configuration proxies requests to the separately deployed backend at `https://fix-my-buddy-backend.vercel.app`; keep `VITE_API_BASE_URL` unset or `/api` for same-origin sessions. Vite development middleware is not part of the static production build.
 - Local database check returned **configured=false**. The backend owner must populate `backend/.env` privately, verify connectivity, and run migrations. A successful unauthenticated `/api/auth/session` response does not prove database connectivity.
 
 ## Existing backend contracts connected

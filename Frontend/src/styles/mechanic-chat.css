@@ -137,7 +137,7 @@
   color: var(--chat-text);
 }
 .mechanic-chat-bubble[data-grouped="true"] { margin-top: 3px; }
-.mechanic-chat-bubble[data-sender="customer"] {
+.mechanic-chat-bubble[data-direction="outgoing"] {
   align-self: flex-end;
   border-color: #f1cb5c;
   border-radius: 16px 16px 5px 16px;
@@ -146,7 +146,7 @@
 }
 .mechanic-chat-bubble p { margin: 0; white-space: pre-wrap; overflow-wrap: anywhere; font-size: 1rem; line-height: 1.45; }
 .mechanic-chat-message-meta { display: flex; justify-content: end; align-items: center; gap: 4px; color: var(--chat-muted); font-size: .76rem; }
-.mechanic-chat-bubble[data-sender="customer"] .mechanic-chat-message-meta { color: #473715; }
+.mechanic-chat-bubble[data-direction="outgoing"] .mechanic-chat-message-meta { color: #473715; }
 .mechanic-chat-read { display: inline-flex; color: #174654; }
 
 .mechanic-chat-composer {
@@ -219,7 +219,7 @@
     animation: mechanic-chat-message-in 300ms cubic-bezier(.17, .8, .3, 1.08) both;
   }
 
-  .mechanic-chat-bubble[data-entering="true"][data-sender="customer"] {
+  .mechanic-chat-bubble[data-entering="true"][data-direction="outgoing"] {
     --message-offset-x: 9px;
     transform-origin: bottom right;
   }

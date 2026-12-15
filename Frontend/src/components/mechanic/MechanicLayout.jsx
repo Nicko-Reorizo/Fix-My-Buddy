@@ -55,6 +55,7 @@ function getPageTitle(pathname) {
 export function MechanicLayout() {
   const { pathname } = useLocation();
   const navigate = useNavigate();
+  const isChat = /^\/mechanic\/jobs\/[^/]+\/chat$/.test(pathname);
   const isJobOffer = /^\/mechanic\/jobs\/[^/]+$/.test(pathname);
   const showBack =
     isJobOffer ||
@@ -70,7 +71,7 @@ export function MechanicLayout() {
   return (
     <RoleGuard allowedRoles={['mechanic']} requireSession signInPath="/mechanic/signin">
       <MechanicPresence />
-      <div className="auth-root customer-root mechanic-root">
+      <div className={`auth-root customer-root mechanic-root${isChat ? ' mechanic-chat-view' : ''}`}>
         <div className="customer-shell">
           <header className="customer-header">
             <div className="mechanic-header-brand">
